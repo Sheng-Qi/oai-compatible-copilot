@@ -73,29 +73,29 @@ The new Agents window defaults to `Session Target = Copilot`, which runs in the 
 2. If the models do not show up, check that `chat.agentHost.byokModels.enabled` has not been set to `false` and that `oaicopilot.models` is configured. Editing the model list re-publishes models without a window reload.
 3. Cloud (remote coding agent / GitHub-hosted) sessions cannot use local keys — use local Agent Host or `Local` harness for third-party models.
 
-### Remote SSH windows (expected limitation)
+### Remote SSH windows
 
-BYOK models are **local-only**. VS Code does not bridge extension-provided models into remote Copilot sessions, and this cannot be worked around from the extension side:
+VS Code 1.150 adds experimental support for sharing eligible **built-in BYOK provider groups** with remote Copilot Agent Hosts. Enable `chat.agentHost.byokModels.directEndpoints.enabled`, restart VS Code, and allow the host consent prompt when shown. The remote host calls eligible public HTTPS endpoints directly. Its TLS environment must trust the endpoint certificate.
 
-- The Agent Host registers its BYOK bridge (`agentHostClientByokLm`) only on the **local MessagePort/IPC** transport. Sessions created over the remote **WebSocket** channel get no BYOK providers, so a remote Copilot session silently falls back to GitHub Copilot models and the picker resets your custom model.
-- VS Code states this itself: *"Bring your own key (BYOK) models aren't supported in remote Copilot sessions."* (`chat.agentHost.remoteByok` notification, dismissible via "Don't Show Again").
-- `chat.agentHost.byokModels.enabled` is declared with local scope, so it does not apply to remote hosts.
+This extension registers its own third-party provider through `vscode.lm.registerLanguageModelChatProvider` (`custom-oaicopilot`). VS Code 1.150's remote direct-endpoint support does **not** include third-party `vscode.lm` providers, so upgrading this extension alone does not make its models available in Remote-SSH Copilot harness sessions. The upstream limitation is tracked in [VS Code issue #348630](https://github.com/microsoft/vscode/issues/348630).
 
-What still works in a Remote-SSH window:
+Remote direct endpoints currently exclude `localhost`, private-network hosts, HTTP endpoints, and hostnames ending in `.local`, `.internal`, or `.home.arpa`. Some Custom Endpoint options may also keep a model on the local bridge path. See the [VS Code 1.150 release notes](https://code.visualstudio.com/updates/v1_150#_use-your-own-model-keys-on-remote-agent-hosts) for the built-in provider scope and restrictions.
+
+What works with this extension in a Remote-SSH window:
 
 - **Regular Chat (Ask/Edit)** — the extension runs in the remote extension host and calls your endpoint from there. This is the supported path for remote work.
 - Model enumeration, configuration UI, and status-bar token counting.
 
-What does not work:
+What remains unsupported:
 
-- `Session Target = Copilot` (Agent Host / Copilot harness) sessions in a remote window cannot use your models.
+- `Session Target = Copilot` (Agent Host / Copilot harness) sessions in a remote window cannot use models contributed by this extension. The experimental direct-endpoint setting does not change this provider boundary.
 
 Workarounds:
 
 1. In the remote window, use regular Chat instead of an Agent session.
 2. Or open the same workspace in a **local** window (configure `oaicopilot.*` there) and run Agent sessions locally.
 
-> If your models disappear only after starting a Copilot session in a Remote-SSH window, that is this limitation, not a configuration problem.
+> If this extension's models disappear only after starting a Copilot session in a Remote-SSH window, the limitation is the missing remote bridge for third-party language-model providers, not this extension's model configuration. Built-in Custom Endpoint models that meet VS Code's direct-endpoint rules are a separate supported path in 1.150.
 
 ## Requirements
 - VS Code 1.104.0 or higher.

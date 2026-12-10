@@ -73,29 +73,29 @@ git push origin :refs/tags/v0.6.0
 2. 如果模型没有出现，请确认 `chat.agentHost.byokModels.enabled` 未被显式设为 `false`，并已配置 `oaicopilot.models`。修改模型列表后会自动重新发布，无需重载窗口。
 3. Cloud（远端 coding agent / GitHub 托管）会话无法使用本地 Key，第三方模型请用本地 Agent Host 或 `Local` harness。
 
-### 远程 SSH 窗口（已知限制）
+### 远程 SSH 窗口
 
-BYOK 模型只在**本地**生效。VS Code 不会把扩展提供的模型桥接进远程 Copilot 会话，且扩展侧无法绕过：
+VS Code 1.150 为符合条件的**内置 BYOK provider 组**增加了远程 Copilot Agent Host 实验支持。启用 `chat.agentHost.byokModels.directEndpoints.enabled` 并重启 VS Code，在出现主机授权提示时允许共享。远程主机会直接请求符合条件的公开 HTTPS 端点，且其 TLS 环境必须信任该端点证书。
 
-- Agent Host 只在**本地 MessagePort/IPC** 传输上注册 BYOK 桥接（`agentHostClientByokLm`）。经远程 **WebSocket** 通道创建的会话拿不到任何 BYOK provider，因此远程 Copilot 会话会静默回退到 GitHub Copilot 模型，模型选择器也会把你的自定义模型重置掉。
-- VS Code 自身就有这个提示：*“Bring your own key (BYOK) models aren't supported in remote Copilot sessions.”*（`chat.agentHost.remoteByok` 通知，可点“不再显示”关闭）。
-- `chat.agentHost.byokModels.enabled` 声明为 local scope，对远程宿主不生效。
+本扩展通过 `vscode.lm.registerLanguageModelChatProvider` 注册自己的第三方 provider（`custom-oaicopilot`）。VS Code 1.150 的远程直连支持**不包括第三方 `vscode.lm` provider**，因此只升级本扩展不能让它的模型出现在 Remote-SSH Copilot harness 会话中。VS Code 上游限制见 [issue #348630](https://github.com/microsoft/vscode/issues/348630)。
 
-Remote-SSH 窗口里仍然可用的功能：
+远程直连目前会排除 `localhost`、私有网络主机、HTTP 端点，以及以 `.local`、`.internal` 或 `.home.arpa` 结尾的主机名。某些 Custom Endpoint 参数也可能使模型继续走本地 bridge。内置 provider 的覆盖范围和限制见 [VS Code 1.150 发布说明](https://code.visualstudio.com/updates/v1_150#_use-your-own-model-keys-on-remote-agent-hosts)。
+
+本扩展在 Remote-SSH 窗口里可用的功能：
 
 - **普通 Chat（Ask/Edit）**——扩展运行在远程扩展宿主中，请求从远程发出。这是远程场景下受支持的用法。
 - 模型枚举、配置界面、状态栏 Token 计数。
 
-不可用的功能：
+仍不支持的功能：
 
-- 远程窗口里 `Session Target = Copilot`（Agent Host / Copilot harness）的会话无法使用你的模型。
+- 远程窗口里 `Session Target = Copilot`（Agent Host / Copilot harness）的会话无法使用本扩展提供的模型。启用远程直连实验设置不会改变第三方 provider 的支持范围。
 
 替代方案：
 
 1. 远程窗口里改用普通 Chat，不要开 Agent 会话。
 2. 或在**本地**窗口打开同一工作区（在本地配置 `oaicopilot.*`），在本地运行 Agent 会话。
 
-> 如果你的模型只在 Remote-SSH 窗口启动 Copilot 会话后才消失，那是这个限制导致的，不是配置问题。
+> 如果本扩展的模型只在 Remote-SSH 窗口启动 Copilot 会话后才消失，原因是 VS Code 尚未把第三方语言模型 provider 桥接到远程 Agent Host，不是本扩展的模型配置问题。满足 VS Code 直连规则的内置 Custom Endpoint 模型属于另一条支持路径。
 
 ## 环境要求
 - VS Code 1.104.0 或更高版本。
