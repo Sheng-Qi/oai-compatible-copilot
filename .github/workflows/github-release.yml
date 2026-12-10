@@ -25,12 +25,13 @@ jobs:
       - name: Package VSIX
         env:
           TAG: ${{ github.ref_name }}
-      - run: npx @vscode/vsce package -o "custom-oai-copilot-${TAG}.vsix"
+        run: npx --yes @vscode/vsce@3.9.1 package -o "custom-oai-copilot-${TAG}.vsix"
 
       - name: Generate checksum
         env:
           TAG: ${{ github.ref_name }}
-        run: sha256sum "custom-oai-copilot-${TAG}.vsix" > "custom-oai-copilot-${TAG}.vsix.sha256"
+        run: |
+          sha256sum "custom-oai-copilot-${TAG}.vsix" > "custom-oai-copilot-${TAG}.vsix.sha256"
 
       - name: Create GitHub Release
         env:

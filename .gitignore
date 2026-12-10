@@ -3,6 +3,7 @@ dist
 node_modules
 .vscode-test/
 *.vsix
+*.vsix.sha256
 .DS_Store
 CLAUDE.md
 .doc
